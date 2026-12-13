@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10130f">
+<meta name="description" content="FITTRACK – träning, badminton, kost och rutiner på ett ställe.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>FITTRACK</title>
+<style>
+:root{--bg:#0b0e0b;--panel:#151a15;--panel2:#1c231c;--line:#293229;--text:#f2f6ef;--muted:#9ba79a;--lime:#b7f36b;--lime2:#8ccf42;--red:#ff7777;--radius:20px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263321 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:90px}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{max-width:760px;margin:auto;padding:18px 16px 30px}
+header{display:flex;justify-content:space-between;align-items:center;margin:8px 0 22px}.brand{font-weight:900;letter-spacing:1.5px;font-size:21px}.brand span{color:var(--lime)}.date{color:var(--muted);font-size:12px}
+h1{font-size:28px;line-height:1.1;margin:4px 0 8px}h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:0 0 8px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+.hero{background:linear-gradient(135deg,#202c1c,#151b14 70%);border:1px solid #35442e;border-radius:26px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;background:#b7f36b12;right:-60px;top:-60px}.hero p{margin:0;color:#c5d0c0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:12px}.metric{font-size:25px;font-weight:800;letter-spacing:-.7px}.metric small{font-size:12px;color:var(--muted);font-weight:500}.accent{color:var(--lime)}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.progress{height:8px;background:#293229;border-radius:99px;overflow:hidden;margin-top:10px}.progress i{display:block;height:100%;background:var(--lime);border-radius:99px;width:0%}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#101510ed;backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.navinner{display:flex;max-width:760px;width:100%;justify-content:space-around}.nav button{background:none;border:0;color:var(--muted);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px}.nav button b{font-size:19px;font-weight:500}.nav button.active{color:var(--lime)}
+.action{background:var(--lime);color:#10150c;border:0;border-radius:13px;padding:11px 15px;font-weight:800}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:10px 13px}.danger{color:var(--red);background:#351b1b;border:1px solid #5b2929;border-radius:12px;padding:9px 12px}
+input,select,textarea{width:100%;background:#0d120d;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none;margin:5px 0 10px}label{font-size:12px;color:var(--muted);display:block;margin-top:8px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.formgrid label{margin:0}.formgrid input,.formgrid select{margin-bottom:4px}
+.listitem{padding:12px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}.pill{font-size:11px;color:var(--lime);background:#b7f36b18;border:1px solid #b7f36b33;border-radius:99px;padding:4px 8px}
+.empty{padding:22px;text-align:center;color:var(--muted)}.hidden{display:none!important}.tabscreen{animation:fade .18s ease}@keyframes fade{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+.check{display:flex;align-items:center;gap:10px;background:var(--panel2);padding:12px;border-radius:13px;margin:8px 0}.check input{width:20px;height:20px;accent-color:var(--lime);margin:0}
+.toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);background:#e8f6df;color:#111;padding:10px 16px;border-radius:99px;font-weight:700;z-index:10;box-shadow:0 8px 30px #0008}
+@media(min-width:600px){.app{padding-top:28px}.hero{padding:26px}.grid{gap:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand">FIT<span>TRACK</span></div><div class="date" id="today"></div></header>
+<main id="screen" class="tabscreen"></main>
+</div>
+<nav class="nav"><div class="navinner">
+<button data-tab="home" class="active"><b>⌂</b>Hem</button>
+<button data-tab="gym"><b>◈</b>Gym</button>
+<button data-tab="badminton"><b>🏸</b>Badminton</button>
+<button data-tab="food"><b>◉</b>Kost</button>
+<button data-tab="more"><b>☰</b>Mer</button>
+</div></nav>
+<script>
+const $=s=>document.querySelector(s), todayKey=()=>new Date().toISOString().slice(0,10);
+const fresh=()=>({workouts:[],matches:[],meals:[],creatine:{},water:{},settings:{name:"",creatineDose:"5",creatineTime:"09:00",proteinGoal:150,calorieGoal:2400,waterGoal:2500,reminder:true}});
+let db=JSON.parse(localStorage.getItem('fittrack-v1')||'null')||fresh();
+function save(){localStorage.setItem('fittrack-v1',JSON.stringify(db))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(t){let x=document.createElement('div');x.className='toast';x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),2100)}
+function dateLabel(){return new Intl.DateTimeFormat('sv-SE',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}
+$('#today').textContent=dateLabel();
+let tab='home';
+function go(t){tab=t;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));render()}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+function todayMeals(){return db.meals.filter(x=>x.date===todayKey())}
+function totals(){return todayMeals().reduce((a,m)=>({cal:a.cal+(+m.cal||0),protein:a.protein+(+m.protein||0),carbs:a.carbs+(+m.carbs||0),fat:a.fat+(+m.fat||0)}),{cal:0,protein:0,carbs:0,fat:0})}
+function cardMetric(title,val,unit,goal){let pct=goal?Math.min(100,val/goal*100):0;return `<div class="card"><div class="small">${title}</div><div class="metric">${val}<small> ${unit}</small></div>${goal?`<div class="progress"><i style="width:${pct}%"></i></div><div class="small">${Math.round(pct)}% av mål (${goal})</div>`:''}</div>`}
+function render(){
+let s=$('#screen');
+if(tab==='home'){
+let t=totals(), sessions=db.workouts.filter(x=>x.date===todayKey()).length+db.matches.filter(x=>x.date===todayKey()).length;
+let creatine=!!db.creatine[todayKey()],water=db.water[todayKey()]||0;
+s.innerHTML=`<section class="hero"><div class="pill">DIN TRÄNING · DIN UTVECKLING</div><h1>Hej${db.settings.name?' '+esc(db.settings.name):' där'}! 👋</h1><p>${dateLabel()} · Små steg varje dag.</p><div style="margin-top:18px" class="row"><div><div class="metric accent">${sessions}</div><div class="small">Pass idag</div></div><div><div class="metric accent">${creatine?'✓':'—'}</div><div class="small">Kreatin idag</div></div><button class="action" onclick="go('gym')">Logga pass +</button></div></section>
+<div class="grid">${cardMetric('Kalorier',t.cal,'kcal',db.settings.calorieGoal)}${cardMetric('Protein',t.protein,'g',db.settings.proteinGoal)}${cardMetric('Vatten',water,'ml',db.settings.waterGoal)}${cardMetric('Kolhydrater',t.carbs,'g')}</div>
+<div class="card"><div class="row"><h2>Dagens rutiner</h2><span class="pill">CHECKLISTA</span></div>
+<label class="check"><input type="checkbox" ${creatine?'checked':''} onchange="toggleCreatine(this.checked)"> <span><b>Kreatin</b><br><span class="small">${db.settings.creatineDose} g · ${db.settings.creatineTime}</span></span></label>
+<div class="row"><span class="muted">Vattenintag</span><b>${water} / ${db.settings.waterGoal} ml</b></div><div class="row" style="margin-top:10px"><button class="secondary" onclick="addWater(250)">+ 250 ml</button><button class="secondary" onclick="addWater(500)">+ 500 ml</button><button class="secondary" onclick="addWater(-250)">− 250 ml</button></div></div>
+<div class="card"><div class="row"><h2>Senaste aktivitet</h2><span class="small">${db.workouts.length+db.matches.length} totalt</span></div>${recentActivity()}</div>`;
+}else if(tab==='gym'){
+s.innerHTML=`<h1>Gym 💪</h1><p class="muted">Spara övningar, set och utveckling.</p>
+<div class="card"><h2>Logga gympass</h2><label>Pass / fokus</label><input id="wname" placeholder="t.ex. Överkropp, Push, Ben"><div class="formgrid"><label>Övning<input id="exercise" placeholder="Bänkpress"></label><label>Vikt (kg)<input id="weight" type="number" min="0" step=".5" placeholder="60"></label><label>Set<input id="sets" type="number" min="1" value="3"></label><label>Reps<input id="reps" type="number" min="1" value="10"></label></div><label>Anteckning (valfritt)</label><textarea id="wnote" rows="2" placeholder="Energi, teknik, känsla..."></textarea><button class="action" onclick="addWorkout()">Spara pass</button></div>
+<div class="card"><h2>Din träningshistorik</h2>${db.workouts.length?db.workouts.slice().reverse().map(w=>`<div class="listitem"><div class="row"><b>${esc(w.name)}</b><span class="pill">${w.date}</span></div><div>${esc(w.exercise)} · ${w.weight||0} kg × ${w.sets} set × ${w.reps} reps</div><div class="small">${esc(w.note)}</div></div>`).join(''):'<div class="empty">Inga gympass ännu. Logga ditt första ovan!</div>'}</div>`;
+}else if(tab==='badminton'){
+s.innerHTML=`<h1>Badminton 🏸</h1><p class="muted">Följ matcher, träning och form.</p>
+<div class="card"><h2>Logga badmintonpass</h2><label>Typ</label><select id="btype"><option>Träning</option><option>Match</option><option>Teknik</option><option>Fys / fotarbete</option></select><div class="formgrid"><label>Datum<input id="bdate" type="date" value="${todayKey()}"></label><label>Minuter<input id="bminutes" type="number" min="1" placeholder="90"></label><label>Intensitet<select id="bint"><option>Lugn</option><option selected>Medel</option><option>Hög</option></select></label><label>Resultat (valfritt)<input id="bresult" placeholder="t.ex. 21–18, 18–21"></label></div><label>Kommentar</label><textarea id="bnote" rows="2" placeholder="Vad gick bra? Vad vill du träna på?"></textarea><button class="action" onclick="addBadminton()">Spara badmintonpass</button></div>
+<div class="card"><h2>Badmintonhistorik</h2>${db.matches.length?db.matches.slice().reverse().map(m=>`<div class="listitem"><div class="row"><b>${esc(m.type)}</b><span class="pill">${m.date}</span></div><div>${m.minutes||0} min · ${esc(m.intensity)} ${m.result?'· '+esc(m.result):''}</div><div class="small">${esc(m.note)}</div></div>`).join(''):'<div class="empty">Inga badmintonpass ännu.</div>'}</div>`;
+}else if(tab==='food'){
+let t=totals();
+s.innerHTML=`<h1>Kost & näring ◉</h1><p class="muted">Enkel matdagbok med egna värden.</p><div class="grid">${cardMetric('Kalorier',t.cal,'kcal',db.settings.calorieGoal)}${cardMetric('Protein',t.protein,'g',db.settings.proteinGoal)}</div>
+<div class="card"><h2>Lägg till måltid</h2><label>Måltid</label><input id="mname" placeholder="t.ex. Kyckling med ris"><div class="formgrid"><label>Kalorier (kcal)<input id="mcal" type="number" min="0" placeholder="550"></label><label>Protein (g)<input id="mprotein" type="number" min="0" placeholder="40"></label><label>Kolhydrater (g)<input id="mcarbs" type="number" min="0" placeholder="60"></label><label>Fett (g)<input id="mfat" type="number" min="0" placeholder="15"></label></div><button class="action" onclick="addMeal()">Spara måltid</button></div>
+<div class="card"><h2>Dagens måltider</h2>${todayMeals().length?todayMeals().map(m=>`<div class="listitem"><div class="row"><b>${esc(m.name)}</b><span class="pill">${m.cal} kcal</span></div><div class="small">Protein ${m.protein} g · Kolh. ${m.carbs} g · Fett ${m.fat} g</div></div>`).join(''):'<div class="empty">Du har inte loggat någon mat idag.</div>'}</div>`;
+}else{
+s.innerHTML=`<h1>Mer & inställningar ⚙️</h1><p class="muted">Gör FITTRACK till din egen.</p>
+<div class="card"><h2>Din profil</h2><label>Namn (valfritt)</label><input id="pname" value="${esc(db.settings.name)}" placeholder="Ditt namn"><button class="secondary" onclick="saveProfile()">Spara namn</button></div>
+<div class="card"><h2>Dina dagliga mål</h2><div class="formgrid"><label>Kalorier (kcal)<input id="goalcal" type="number" value="${db.settings.calorieGoal}"></label><label>Protein (g)<input id="goalprotein" type="number" value="${db.settings.proteinGoal}"></label><label>Vatten (ml)<input id="goalwater" type="number" value="${db.settings.waterGoal}"></label><label>Kreatin (g)<input id="dose" type="number" step=".5" value="${db.settings.creatineDose}"></label></div><label>Påminnelsetid för kreatin</label><input id="ctime" type="time" value="${db.settings.creatineTime}"><label class="check"><input id="reminder" type="checkbox" ${db.settings.reminder?'checked':''}> Aktivera påminnelse när appen är öppen</label><button class="action" onclick="saveSettings()">Spara inställningar</button></div>
+<div class="card"><h2>Påminnelser</h2><p class="small">Tillåt aviseringar i Android/Chrome. Påminnelsen kan visas när appen är öppen. För pålitliga bakgrundsaviseringar behöver vi senare koppla appen till en push-tjänst.</p><button class="secondary" onclick="enableNotifications()">Tillåt aviseringar</button></div>
+<div class="card"><h2>Data & säkerhetskopia</h2><p class="small">Dina loggar sparas lokalt i den här webbläsaren på din telefon.</p><button class="secondary" onclick="exportData()">Exportera säkerhetskopia</button> <button class="secondary" onclick="importData()">Importera</button><button class="danger" style="margin-top:12px" onclick="clearData()">Radera all data</button></div>`;
+}
+}
+function toggleCreatine(v){if(v)db.creatine[todayKey()]=true;else delete db.creatine[todayKey()];save();render()}
+function addWater(n){db.water[todayKey()]=Math.max(0,(db.water[todayKey()]||0)+n);save();render()}
+function addWorkout(){let name=$('#wname').value.trim(),exercise=$('#exercise').value.trim();if(!name||!exercise){toast('Fyll i pass och övning');return}db.workouts.push({name,exercise,weight:+$('#weight').value||0,sets:+$('#sets').value||1,reps:+$('#reps').value||1,note:$('#wnote').value,date:todayKey()});save();toast('Gympass sparat!');render()}
+function addBadminton(){db.matches.push({type:$('#btype').value,date:$('#bdate').value||todayKey(),minutes:+$('#bminutes').value||0,intensity:$('#bint').value,result:$('#bresult').value,note:$('#bnote').value});save();toast('Badmintonpass sparat!');render()}
+function addMeal(){let name=$('#mname').value.trim();if(!name){toast('Skriv vad du åt');return}db.meals.push({name,date:todayKey(),cal:+$('#mcal').value||0,protein:+$('#mprotein').value||0,carbs:+$('#mcarbs').value||0,fat:+$('#mfat').value||0});save();toast('Måltid sparad!');render()}
+function recentActivity(){let all=[...db.workouts.map(x=>({...x,kind:'Gym'})),...db.matches.map(x=>({...x,kind:'Badminton'}))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);return all.length?all.map(x=>`<div class="listitem row"><div><b>${x.kind}</b><div class="small">${esc(x.name||x.type)} · ${x.date}</div></div><span class="pill">${x.kind==='Gym'?'💪':'🏸'}</span></div>`).join(''):'<div class="empty">Dina pass dyker upp här.</div>'}
+function saveProfile(){db.settings.name=$('#pname').value.trim();save();toast('Profil sparad');render()}
+function saveSettings(){let n=['goalcal','goalprotein','goalwater','dose'].map(id=>+$('#'+id).value);if(n.some(x=>x<0)){toast('Målen kan inte vara negativa');return}Object.assign(db.settings,{calorieGoal:n[0],proteinGoal:n[1],waterGoal:n[2],creatineDose:String(n[3]),creatineTime:$('#ctime').value,reminder:$('#reminder').checked});save();scheduleReminder();toast('Inställningar sparade');render()}
+async function enableNotifications(){if(!('Notification'in window)){toast('Aviseringar stöds inte här');return}let p=await Notification.requestPermission();toast(p==='granted'?'Aviseringar tillåtna':'Aviseringar inte tillåtna');scheduleReminder()}
+let reminderTimer;
+function scheduleReminder(){clearInterval(reminderTimer);if(!db.settings.reminder||Notification.permission!=='granted')return;reminderTimer=setInterval(()=>{let now=new Date(),[h,m]=db.settings.creatineTime.split(':').map(Number);if(now.getHours()===h&&now.getMinutes()===m&&!db.creatine[todayKey()])new Notification('FITTRACK · Kreatin', {body:`Dags för din rutin (${db.settings.creatineDose} g). Markera när du är klar!`})},30000)}
+function exportData(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='fittrack-backup.json';a.click();URL.revokeObjectURL(u)}
+function importData(){let i=document.createElement('input');i.type='file';i.accept='application/json';i.onchange=()=>{let f=i.files[0],r=new FileReader();r.onload=()=>{try{db=JSON.parse(r.result);save();render();toast('Säkerhetskopia importerad')}catch(e){toast('Filen kunde inte läsas')}};r.readAsText(f)};i.click()}
+function clearData(){if(confirm('Radera alla träningsloggar och inställningar?')){db=fresh();save();render();toast('All data raderad')}}
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+scheduleReminder();render();
+</script>
+</body></html>

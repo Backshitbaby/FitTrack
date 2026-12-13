@@ -1,0 +1,10 @@
+{
+  "name": "FITTRACK – träning och kost",
+  "short_name": "FITTRACK",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b0e0b",
+  "theme_color": "#10130f",
+  "description": "Din personliga träningsdagbok för gym, badminton, kost och rutiner.",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
